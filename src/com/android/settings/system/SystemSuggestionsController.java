@@ -102,7 +102,8 @@ public class SystemSuggestionsController extends BasePreferenceController {
                     "io.chaldeaprjkt.gamespace.settings.SettingsActivity");
             intent.setComponent(component);
             // Verify the intent can be resolved
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {
@@ -122,7 +123,8 @@ public class SystemSuggestionsController extends BasePreferenceController {
                     .setSourceMetricsCategory(0)
                     .toIntent();
             // Verify the intent can be resolved
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {
@@ -138,7 +140,8 @@ public class SystemSuggestionsController extends BasePreferenceController {
             intent.setClassName("org.lineageos.lineageparts",
                     "org.lineageos.lineageparts.input.ButtonSettings");
             // Verify the intent can be resolved
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {

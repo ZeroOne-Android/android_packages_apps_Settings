@@ -172,7 +172,8 @@ public class DerpFestSuggestionProvider {
                     .setTitleRes(R.string.derpfest_suggestion_customizations_title)
                     .setSourceMetricsCategory(0)
                     .toIntent();
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {
@@ -264,7 +265,8 @@ public class DerpFestSuggestionProvider {
             ComponentName component = new ComponentName("io.chaldeaprjkt.gamespace",
                     "io.chaldeaprjkt.gamespace.settings.SettingsActivity");
             intent.setComponent(component);
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {
@@ -280,7 +282,8 @@ public class DerpFestSuggestionProvider {
                     .setTitleRes(R.string.derpfest_suggestion_customizations_title)
                     .setSourceMetricsCategory(0)
                     .toIntent();
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {
@@ -296,7 +299,8 @@ public class DerpFestSuggestionProvider {
                     .setTitleRes(R.string.derpfest_suggestion_spoofing_title)
                     .setSourceMetricsCategory(0)
                     .toIntent();
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {
@@ -311,7 +315,8 @@ public class DerpFestSuggestionProvider {
             intent.setPackage("org.lineageos.lineageparts");
             intent.setClassName("org.lineageos.lineageparts",
                     "org.lineageos.lineageparts.input.ButtonSettings");
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
+            if (context.getPackageManager().resolveActivity(intent,
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
                 return intent;
             }
         } catch (Exception e) {
