@@ -33,4 +33,6 @@
     <string name="blur_intensity_value">%1$d%%</string>
     <string name="blur_settings_summary_on">On (%1$d%%)</string>
     <string name="blur_settings_summary_off">Off</string>
+    <string name="heads_up_blur_title">Blur heads-up notifications</string>
+    <string name="heads_up_blur_summary">Give pop-up notifications the same frosted background as the notification shade</string>
 </resources>

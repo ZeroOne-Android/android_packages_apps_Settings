@@ -121,6 +121,10 @@ class BlurSettings : Fragment() {
             )
         }
 
+        var headsUpBlur by remember {
+            mutableStateOf(Settings.System.getInt(cr, Settings.System.HEADS_UP_BLUR, 1) != 0)
+        }
+
         var blurIntensity by remember {
             mutableFloatStateOf(
                 Settings.System.getInt(cr, Settings.System.BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY)
@@ -156,6 +160,27 @@ class BlurSettings : Fragment() {
                                     cr,
                                     Settings.Global.DISABLE_WINDOW_BLURS,
                                     if (newValue) 0 else 1,
+                                )
+                            }
+                        }
+                    )
+                }
+
+                item {
+                    val headsUpBlurTitle = stringResource(R.string.heads_up_blur_title)
+                    val headsUpBlurSummary = stringResource(R.string.heads_up_blur_summary)
+                    SwitchPreference(
+                        object : SwitchPreferenceModel {
+                            override val title = headsUpBlurTitle
+                            override val summary = { headsUpBlurSummary }
+                            override val checked = { headsUpBlur }
+                            override val changeable = { blursEnabled }
+                            override val onCheckedChange: (Boolean) -> Unit = { newValue ->
+                                headsUpBlur = newValue
+                                Settings.System.putInt(
+                                    cr,
+                                    Settings.System.HEADS_UP_BLUR,
+                                    if (newValue) 1 else 0,
                                 )
                             }
                         }
