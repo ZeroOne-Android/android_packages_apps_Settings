@@ -1,13 +1,17 @@
 /*
  * SPDX-FileCopyrightText: DerpFest AOSP
  * SPDX-FileCopyrightText: AxionOS
+ * SPDX-FileCopyrightText: 2026 Fakhri Adi Saputra
  * SPDX-License-Identifier: Apache-2.0
  */
 package com.android.settings.display
 
 import android.app.WallpaperManager
+import android.database.ContentObserver
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,25 +37,26 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Adb
-import androidx.compose.material.icons.filled.AirplanemodeActive
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.Brightness4
-import androidx.compose.material.icons.filled.FlashlightOn
-import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Adb
+import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.Nfc
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -65,28 +71,35 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.Fragment
 import com.android.settings.R
-import com.android.settingslib.spa.framework.theme.SettingsTheme
-import com.android.settingslib.spa.framework.theme.surfaceTone
-import com.android.settingslib.spa.widget.preference.SwitchPreference
-import com.android.settingslib.spa.widget.preference.SwitchPreferenceModel
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import org.derpfest.customizations.compose.components.SettingSlider
+import org.derpfest.customizations.compose.components.SettingSwitch
+import org.derpfest.customizations.compose.components.SettingsCard
+import org.derpfest.customizations.compose.components.StatusChip
+import org.derpfest.customizations.compose.theme.DerpFestTheme
 
 /**
- * Dedicated Display page for window blur enablement and intensity, with a live QS-style preview.
+ * Window blur page styled in ZeroEngine/ZeroLauncher's Bento Expressive language,
+ * with a live QS + heads-up frosted glass preview.
  */
 class BlurSettings : Fragment() {
 
@@ -94,13 +107,11 @@ class BlurSettings : Fragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?,
-    ): View {
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                SettingsTheme {
-                    BlurSettingsScreen()
-                }
+    ): View = ComposeView(requireContext()).apply {
+        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        setContent {
+            DerpFestTheme {
+                BlurSettingsScreen()
             }
         }
     }
@@ -114,183 +125,194 @@ class BlurSettings : Fragment() {
     private fun BlurSettingsScreen() {
         val context = LocalContext.current
         val cr = context.contentResolver
+        val nestedScrollInterop = rememberNestedScrollInteropConnection()
 
-        var blursEnabled by remember {
-            mutableStateOf(
-                Settings.Global.getInt(cr, Settings.Global.DISABLE_WINDOW_BLURS, 0) == 0
-            )
+        fun readBlursEnabled() =
+            Settings.Global.getInt(cr, Settings.Global.DISABLE_WINDOW_BLURS, 0) == 0
+
+        fun readHeadsUpBlur() =
+            Settings.System.getInt(cr, Settings.System.HEADS_UP_BLUR, 1) != 0
+
+        fun readBlurIntensity() =
+            Settings.System.getInt(cr, Settings.System.BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY)
+                .coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY)
+
+        var blursEnabled by remember { mutableStateOf(readBlursEnabled()) }
+        var headsUpBlur by remember { mutableStateOf(readHeadsUpBlur()) }
+        var blurIntensity by remember { mutableIntStateOf(readBlurIntensity()) }
+
+        DisposableEffect(cr) {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    blursEnabled = readBlursEnabled()
+                    headsUpBlur = readHeadsUpBlur()
+                    blurIntensity = readBlurIntensity()
+                }
+            }
+            listOf(
+                Settings.Global.getUriFor(Settings.Global.DISABLE_WINDOW_BLURS),
+                Settings.System.getUriFor(Settings.System.HEADS_UP_BLUR),
+                Settings.System.getUriFor(Settings.System.BLUR_INTENSITY),
+            ).forEach { uri ->
+                runCatching { cr.registerContentObserver(uri, false, observer) }
+            }
+            onDispose { cr.unregisterContentObserver(observer) }
         }
 
-        var headsUpBlur by remember {
-            mutableStateOf(Settings.System.getInt(cr, Settings.System.HEADS_UP_BLUR, 1) != 0)
-        }
-
-        var blurIntensity by remember {
-            mutableFloatStateOf(
-                Settings.System.getInt(cr, Settings.System.BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY)
-                    .coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY)
-                    .toFloat()
-            )
-        }
-
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ) { paddingValues ->
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
+                    .nestedScroll(nestedScrollInterop)
+                    .navigationBarsPadding()
                     .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp),
             ) {
                 item {
-                    BlurIllustration(blursEnabled, blurIntensity)
+                    BlurIllustration(
+                        enabled = blursEnabled,
+                        headsUpBlur = headsUpBlur,
+                        intensityPct = blurIntensity.toFloat(),
+                    )
                 }
 
                 item {
-                    val windowBlursTitle = stringResource(R.string.window_blurs)
-                    SwitchPreference(
-                        object : SwitchPreferenceModel {
-                            override val title = windowBlursTitle
-                            override val checked = { blursEnabled }
-                            override val onCheckedChange: (Boolean) -> Unit = { newValue ->
+                    SettingsCard(
+                        title = stringResource(R.string.df_blur_controls_title),
+                        icon = Icons.Rounded.BlurOn,
+                        trailing = if (blursEnabled && blurIntensity != DEFAULT_BLUR_INTENSITY) {
+                            {
+                                StatusChip(
+                                    label = stringResource(R.string.df_blur_reset),
+                                    icon = Icons.Rounded.Refresh,
+                                    onHero = false,
+                                    onClick = {
+                                        blurIntensity = DEFAULT_BLUR_INTENSITY
+                                        Settings.System.putInt(
+                                            cr,
+                                            Settings.System.BLUR_INTENSITY,
+                                            DEFAULT_BLUR_INTENSITY,
+                                        )
+                                    },
+                                )
+                            }
+                        } else null,
+                    ) {
+                        SettingSwitch(
+                            title = stringResource(R.string.window_blurs),
+                            subtitle = if (blursEnabled) {
+                                stringResource(R.string.blur_settings_summary_on, blurIntensity)
+                            } else {
+                                stringResource(R.string.blur_settings_summary_off)
+                            },
+                            checked = blursEnabled,
+                            icon = Icons.Rounded.BlurOn,
+                            onCheckedChange = { newValue ->
                                 blursEnabled = newValue
                                 Settings.Global.putInt(
                                     cr,
                                     Settings.Global.DISABLE_WINDOW_BLURS,
                                     if (newValue) 0 else 1,
                                 )
-                            }
-                        }
-                    )
-                }
+                            },
+                        )
 
-                item {
-                    val headsUpBlurTitle = stringResource(R.string.heads_up_blur_title)
-                    val headsUpBlurSummary = stringResource(R.string.heads_up_blur_summary)
-                    SwitchPreference(
-                        object : SwitchPreferenceModel {
-                            override val title = headsUpBlurTitle
-                            override val summary = { headsUpBlurSummary }
-                            override val checked = { headsUpBlur }
-                            override val changeable = { blursEnabled }
-                            override val onCheckedChange: (Boolean) -> Unit = { newValue ->
+                        SettingSwitch(
+                            title = stringResource(R.string.heads_up_blur_title),
+                            subtitle = stringResource(R.string.heads_up_blur_summary),
+                            checked = headsUpBlur && blursEnabled,
+                            enabled = blursEnabled,
+                            icon = Icons.Rounded.NotificationsActive,
+                            onCheckedChange = { newValue ->
                                 headsUpBlur = newValue
                                 Settings.System.putInt(
                                     cr,
                                     Settings.System.HEADS_UP_BLUR,
                                     if (newValue) 1 else 0,
                                 )
-                            }
-                        }
-                    )
-                }
+                            },
+                        )
 
-                item {
-                    BlurIntensitySlider(
-                        value = blurIntensity,
-                        enabled = blursEnabled,
-                        onValueChange = { blurIntensity = it },
-                        onValueChangeFinished = {
-                            Settings.System.putInt(
-                                cr,
-                                Settings.System.BLUR_INTENSITY,
-                                blurIntensity.roundToInt()
-                                    .coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY),
-                            )
-                        },
-                    )
+                        SettingSlider(
+                            title = stringResource(R.string.blur_intensity_title),
+                            value = blurIntensity,
+                            min = MIN_BLUR_INTENSITY,
+                            max = MAX_BLUR_INTENSITY,
+                            step = 5,
+                            continuous = true,
+                            enabled = blursEnabled,
+                            valueLabel = { pct -> stringResource(R.string.blur_intensity_value, pct) },
+                            onValueChange = { blurIntensity = it },
+                            onValueChangeFinished = { finalPct ->
+                                Settings.System.putInt(
+                                    cr,
+                                    Settings.System.BLUR_INTENSITY,
+                                    finalPct.coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }
     }
 
     @Composable
-    private fun BlurIntensitySlider(
-        value: Float,
+    private fun BlurIllustration(
         enabled: Boolean,
-        onValueChange: (Float) -> Unit,
-        onValueChangeFinished: () -> Unit,
+        headsUpBlur: Boolean,
+        intensityPct: Float,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.blur_intensity_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    },
-                )
-                Text(
-                    text = stringResource(
-                        R.string.blur_intensity_value,
-                        value.roundToInt(),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                    },
-                )
-            }
-            Slider(
-                value = value,
-                onValueChange = onValueChange,
-                enabled = enabled,
-                valueRange = MIN_BLUR_INTENSITY.toFloat()..MAX_BLUR_INTENSITY.toFloat(),
-                onValueChangeFinished = onValueChangeFinished,
-                colors = SliderDefaults.colors(
-                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceTone,
-                ),
-            )
-        }
-    }
-
-    @Composable
-    private fun BlurIllustration(enabled: Boolean, intensityPct: Float) {
         val context = LocalContext.current
+        val colors = MaterialTheme.colorScheme
 
-        val layerFg = Color(context.getColor(com.android.internal.R.color.shade_panel_fg))
-        val layerBg = Color(context.getColor(com.android.internal.R.color.shade_panel_bg))
-        val compositeColor = ColorUtils.compositeColors(layerFg.toArgb(), layerBg.toArgb())
-        val shadeColor = Color(compositeColor)
+        val shadeColor = remember(context, colors.surfaceContainer) {
+            runCatching {
+                val fg = Color(context.getColor(com.android.internal.R.color.shade_panel_fg))
+                val bg = Color(context.getColor(com.android.internal.R.color.shade_panel_bg))
+                Color(ColorUtils.compositeColors(fg.toArgb(), bg.toArgb()))
+            }.getOrElse { colors.surfaceContainer.copy(alpha = 0.65f) }
+        }
 
         val previewBlurDp =
             (MAX_PREVIEW_BLUR_RADIUS_DP * intensityPct / DEFAULT_BLUR_INTENSITY.toFloat())
                 .coerceAtLeast(0f)
 
+        var wallpaperDrawable by remember { mutableStateOf<Drawable?>(null) }
+        LaunchedEffect(context) {
+            wallpaperDrawable = withContext(Dispatchers.IO) {
+                runCatching { WallpaperManager.getInstance(context).drawable }.getOrNull()
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(340.dp)
-                .padding(vertical = 12.dp)
-                .clip(RoundedCornerShape(32.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                .height(332.dp)
+                .clip(MaterialTheme.shapes.extraLarge)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            colors.primaryContainer.copy(alpha = 0.45f),
+                            colors.tertiaryContainer.copy(alpha = 0.35f),
+                        ),
+                    ),
+                )
                 .border(
                     1.dp,
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                    RoundedCornerShape(32.dp),
+                    colors.outlineVariant.copy(alpha = 0.3f),
+                    MaterialTheme.shapes.extraLarge,
                 ),
             contentAlignment = Alignment.Center,
         ) {
             Box(
                 modifier = Modifier
-                    .width(136.dp)
-                    .height(280.dp)
+                    .width(156.dp)
+                    .height(292.dp)
                     .clip(RoundedCornerShape(32.dp))
                     .border(4.dp, Color.Black.copy(alpha = 0.9f), RoundedCornerShape(32.dp))
                     .background(Color.Black)
@@ -301,37 +323,30 @@ class BlurSettings : Fragment() {
                         .fillMaxSize()
                         .clip(RoundedCornerShape(26.dp)),
                 ) {
+                    WallpaperBackground(
+                        drawable = wallpaperDrawable,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (enabled && previewBlurDp > 0f) {
+                                    Modifier.blur(previewBlurDp.dp)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    )
+
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(26.dp)),
-                    ) {
-                        WallpaperImage(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .then(
-                                    if (enabled && previewBlurDp > 0f) {
-                                        Modifier.blur(previewBlurDp.dp)
-                                    } else {
-                                        Modifier
-                                    },
-                                ),
-                        )
+                            .background(
+                                if (enabled) shadeColor else colors.surfaceContainer,
+                            ),
+                    )
 
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    if (enabled) {
-                                        shadeColor
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainer
-                                    },
-                                ),
-                        )
-
-                        QSContent()
-                    }
+                    QSContent(
+                        headsUpFrosted = enabled && headsUpBlur,
+                    )
 
                     StatusBar()
                 }
@@ -349,17 +364,10 @@ class BlurSettings : Fragment() {
     }
 
     @Composable
-    private fun WallpaperImage(modifier: Modifier = Modifier) {
-        val context = LocalContext.current
-        val wallpaperManager = remember { WallpaperManager.getInstance(context) }
-        val drawable = remember {
-            try {
-                wallpaperManager.drawable
-            } catch (_: Exception) {
-                null
-            }
-        }
-
+    private fun WallpaperBackground(
+        drawable: Drawable?,
+        modifier: Modifier = Modifier,
+    ) {
         if (drawable != null) {
             val painter = rememberDrawablePainter(drawable)
             Image(
@@ -383,19 +391,18 @@ class BlurSettings : Fragment() {
     }
 
     @Composable
-    private fun rememberDrawablePainter(drawable: Drawable?): Painter {
+    private fun rememberDrawablePainter(drawable: Drawable): Painter {
         return remember(drawable) {
             object : Painter() {
                 override val intrinsicSize: Size
-                    get() = drawable?.let {
-                        Size(it.intrinsicWidth.toFloat(), it.intrinsicHeight.toFloat())
-                    } ?: Size.Unspecified
+                    get() = Size(
+                        drawable.intrinsicWidth.toFloat().coerceAtLeast(1f),
+                        drawable.intrinsicHeight.toFloat().coerceAtLeast(1f),
+                    )
 
                 override fun DrawScope.onDraw() {
-                    drawable?.let {
-                        it.setBounds(0, 0, size.width.toInt(), size.height.toInt())
-                        it.draw(drawContext.canvas.nativeCanvas)
-                    }
+                    drawable.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+                    drawable.draw(drawContext.canvas.nativeCanvas)
                 }
             }
         }
@@ -416,7 +423,7 @@ class BlurSettings : Fragment() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -444,40 +451,100 @@ class BlurSettings : Fragment() {
     }
 
     @Composable
-    private fun QSContent() {
+    private fun QSContent(headsUpFrosted: Boolean) {
+        val colors = MaterialTheme.colorScheme
         val icons = listOf(
-            Icons.Filled.Wifi,
-            Icons.Filled.Bluetooth,
-            Icons.Filled.FlashlightOn,
-            Icons.Filled.Settings,
-            Icons.Filled.AirplanemodeActive,
-            Icons.Filled.Nfc,
-            Icons.Filled.Adb,
-            Icons.Filled.NotificationsActive,
+            Icons.Rounded.Wifi,
+            Icons.Rounded.Bluetooth,
+            Icons.Rounded.FlashlightOn,
+            Icons.Rounded.Settings,
+            Icons.Rounded.AirplanemodeActive,
+            Icons.Rounded.Nfc,
+            Icons.Rounded.Adb,
+            Icons.Rounded.NotificationsActive,
         )
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 32.dp, start = 12.dp, end = 12.dp, bottom = 12.dp),
+                .padding(top = 28.dp, start = 10.dp, end = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            repeat(4) { rowIndex ->
+            // Live heads-up preview banner showing frosted vs solid row style
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        if (headsUpFrosted) {
+                            colors.surfaceBright.copy(alpha = 0.62f)
+                        } else {
+                            colors.surfaceBright
+                        },
+                    )
+                    .border(
+                        0.5.dp,
+                        colors.outlineVariant.copy(alpha = if (headsUpFrosted) 0.45f else 0.2f),
+                        RoundedCornerShape(14.dp),
+                    )
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsActive,
+                        contentDescription = null,
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(10.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.df_blur_preview_headsup_title),
+                        fontSize = 8.sp,
+                        lineHeight = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.df_blur_preview_headsup_body),
+                        fontSize = 7.sp,
+                        lineHeight = 8.sp,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            repeat(3) { rowIndex ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     repeat(2) { colIndex ->
                         val iconIndex = (rowIndex * 2 + colIndex) % icons.size
+                        val active = rowIndex == 0 && colIndex == 0
                         Box(
                             modifier = Modifier
-                                .height(20.dp)
+                                .height(22.dp)
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceBright)
+                                .background(
+                                    if (active) colors.primary else colors.surfaceBright,
+                                )
                                 .border(
                                     0.5.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+                                    colors.outlineVariant.copy(alpha = 0.2f),
                                     RoundedCornerShape(12.dp),
                                 ),
                             contentAlignment = Alignment.CenterStart,
@@ -485,29 +552,22 @@ class BlurSettings : Fragment() {
                             Row(
                                 modifier = Modifier.padding(horizontal = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
+                                Icon(
+                                    imageVector = icons[iconIndex],
+                                    contentDescription = null,
+                                    modifier = Modifier.size(9.dp),
+                                    tint = if (active) colors.onPrimary else colors.primary,
+                                )
                                 Box(
                                     modifier = Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.Transparent),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = icons[iconIndex],
-                                        contentDescription = null,
-                                        modifier = Modifier.size(8.dp),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .height(2.dp)
+                                        .height(2.5.dp)
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(1.dp))
+                                        .clip(RoundedCornerShape(1.5.dp))
                                         .background(
-                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+                                            if (active) colors.onPrimary.copy(alpha = 0.7f)
+                                            else colors.onSurface.copy(alpha = 0.4f),
                                         ),
                                 )
                             }
@@ -519,23 +579,25 @@ class BlurSettings : Fragment() {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(MaterialTheme.colorScheme.surfaceBright),
+                    .height(12.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceBright),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.6f)
+                        .fillMaxWidth(0.62f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(MaterialTheme.colorScheme.primary),
+                        .clip(CircleShape)
+                        .background(colors.primary),
                 )
                 Icon(
-                    imageVector = Icons.Filled.Brightness4,
+                    imageVector = Icons.Rounded.Brightness6,
                     contentDescription = null,
-                    modifier = Modifier.padding(start = 4.dp).size(7.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .size(8.dp),
+                    tint = colors.onPrimary,
                 )
             }
 
@@ -547,16 +609,16 @@ class BlurSettings : Fragment() {
             ) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceBright),
+                        .background(colors.surfaceBright),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.Settings,
-                        null,
-                        modifier = Modifier.size(12.dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = null,
+                        modifier = Modifier.size(11.dp),
+                        tint = colors.onSurface,
                     )
                 }
             }
