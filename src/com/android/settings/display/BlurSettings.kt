@@ -42,11 +42,13 @@ import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -99,7 +101,8 @@ import org.derpfest.customizations.compose.theme.DerpFestTheme
 
 /**
  * Window blur page styled in ZeroEngine/ZeroLauncher's Bento Expressive language,
- * with a live QS + heads-up frosted glass preview.
+ * with independent blur intensity & opacity controls for the Shade, Heads-up notifications,
+ * and Volume panel plus a live 3-surface glass preview.
  */
 class BlurSettings : Fragment() {
 
@@ -130,34 +133,72 @@ class BlurSettings : Fragment() {
         fun readBlursEnabled() =
             Settings.Global.getInt(cr, Settings.Global.DISABLE_WINDOW_BLURS, 0) == 0
 
+        fun readIntensity(key: String) =
+            Settings.System.getInt(cr, key, DEFAULT_BLUR_INTENSITY)
+                .coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY)
+
+        fun readOpacity(key: String): Int {
+            val raw = Settings.System.getInt(cr, key, DEFAULT_OPACITY)
+            return if (raw < 0) DEFAULT_OPACITY else raw.coerceIn(0, 100)
+        }
+
         fun readHeadsUpBlur() =
             Settings.System.getInt(cr, Settings.System.HEADS_UP_BLUR, 1) != 0
 
-        fun readBlurIntensity() =
-            Settings.System.getInt(cr, Settings.System.BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY)
-                .coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY)
-
         var blursEnabled by remember { mutableStateOf(readBlursEnabled()) }
+        var shadeIntensity by remember { mutableIntStateOf(readIntensity(Settings.System.BLUR_INTENSITY)) }
+        var shadeOpacity by remember { mutableIntStateOf(readOpacity(Settings.System.SHADE_BLUR_OPACITY)) }
+
         var headsUpBlur by remember { mutableStateOf(readHeadsUpBlur()) }
-        var blurIntensity by remember { mutableIntStateOf(readBlurIntensity()) }
+        var headsUpIntensity by remember {
+            mutableIntStateOf(readIntensity(Settings.System.HEADS_UP_BLUR_INTENSITY))
+        }
+        var headsUpOpacity by remember {
+            mutableIntStateOf(readOpacity(Settings.System.HEADS_UP_BLUR_OPACITY))
+        }
+
+        var volumeIntensity by remember {
+            mutableIntStateOf(readIntensity(Settings.System.VOLUME_BLUR_INTENSITY))
+        }
+        var volumeOpacity by remember {
+            mutableIntStateOf(readOpacity(Settings.System.VOLUME_BLUR_OPACITY))
+        }
 
         DisposableEffect(cr) {
             val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) {
                     blursEnabled = readBlursEnabled()
+                    shadeIntensity = readIntensity(Settings.System.BLUR_INTENSITY)
+                    shadeOpacity = readOpacity(Settings.System.SHADE_BLUR_OPACITY)
                     headsUpBlur = readHeadsUpBlur()
-                    blurIntensity = readBlurIntensity()
+                    headsUpIntensity = readIntensity(Settings.System.HEADS_UP_BLUR_INTENSITY)
+                    headsUpOpacity = readOpacity(Settings.System.HEADS_UP_BLUR_OPACITY)
+                    volumeIntensity = readIntensity(Settings.System.VOLUME_BLUR_INTENSITY)
+                    volumeOpacity = readOpacity(Settings.System.VOLUME_BLUR_OPACITY)
                 }
             }
             listOf(
                 Settings.Global.getUriFor(Settings.Global.DISABLE_WINDOW_BLURS),
-                Settings.System.getUriFor(Settings.System.HEADS_UP_BLUR),
                 Settings.System.getUriFor(Settings.System.BLUR_INTENSITY),
+                Settings.System.getUriFor(Settings.System.SHADE_BLUR_OPACITY),
+                Settings.System.getUriFor(Settings.System.HEADS_UP_BLUR),
+                Settings.System.getUriFor(Settings.System.HEADS_UP_BLUR_INTENSITY),
+                Settings.System.getUriFor(Settings.System.HEADS_UP_BLUR_OPACITY),
+                Settings.System.getUriFor(Settings.System.VOLUME_BLUR_INTENSITY),
+                Settings.System.getUriFor(Settings.System.VOLUME_BLUR_OPACITY),
             ).forEach { uri ->
                 runCatching { cr.registerContentObserver(uri, false, observer) }
             }
             onDispose { cr.unregisterContentObserver(observer) }
         }
+
+        val hasCustomValues =
+            shadeIntensity != DEFAULT_BLUR_INTENSITY ||
+                shadeOpacity != DEFAULT_OPACITY ||
+                headsUpIntensity != DEFAULT_BLUR_INTENSITY ||
+                headsUpOpacity != DEFAULT_OPACITY ||
+                volumeIntensity != DEFAULT_BLUR_INTENSITY ||
+                volumeOpacity != DEFAULT_OPACITY
 
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -175,28 +216,39 @@ class BlurSettings : Fragment() {
                 item {
                     BlurIllustration(
                         enabled = blursEnabled,
-                        headsUpBlur = headsUpBlur,
-                        intensityPct = blurIntensity.toFloat(),
+                        shadeIntensityPct = shadeIntensity.toFloat(),
+                        shadeOpacityPct = shadeOpacity,
+                        headsUpFrosted = blursEnabled && headsUpBlur && headsUpIntensity > 0,
+                        headsUpOpacityPct = headsUpOpacity,
+                        volumeFrosted = blursEnabled && volumeIntensity > 0,
+                        volumeOpacityPct = volumeOpacity,
                     )
                 }
 
+                // 1. Master Glass & Blur Card
                 item {
                     SettingsCard(
                         title = stringResource(R.string.df_blur_controls_title),
                         icon = Icons.Rounded.BlurOn,
-                        trailing = if (blursEnabled && blurIntensity != DEFAULT_BLUR_INTENSITY) {
+                        trailing = if (blursEnabled && hasCustomValues) {
                             {
                                 StatusChip(
                                     label = stringResource(R.string.df_blur_reset),
                                     icon = Icons.Rounded.Refresh,
                                     onHero = false,
                                     onClick = {
-                                        blurIntensity = DEFAULT_BLUR_INTENSITY
-                                        Settings.System.putInt(
-                                            cr,
-                                            Settings.System.BLUR_INTENSITY,
-                                            DEFAULT_BLUR_INTENSITY,
-                                        )
+                                        shadeIntensity = DEFAULT_BLUR_INTENSITY
+                                        shadeOpacity = DEFAULT_OPACITY
+                                        headsUpIntensity = DEFAULT_BLUR_INTENSITY
+                                        headsUpOpacity = DEFAULT_OPACITY
+                                        volumeIntensity = DEFAULT_BLUR_INTENSITY
+                                        volumeOpacity = DEFAULT_OPACITY
+                                        Settings.System.putInt(cr, Settings.System.BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY)
+                                        Settings.System.putInt(cr, Settings.System.SHADE_BLUR_OPACITY, DEFAULT_OPACITY)
+                                        Settings.System.putInt(cr, Settings.System.HEADS_UP_BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY)
+                                        Settings.System.putInt(cr, Settings.System.HEADS_UP_BLUR_OPACITY, DEFAULT_OPACITY)
+                                        Settings.System.putInt(cr, Settings.System.VOLUME_BLUR_INTENSITY, DEFAULT_BLUR_INTENSITY)
+                                        Settings.System.putInt(cr, Settings.System.VOLUME_BLUR_OPACITY, DEFAULT_OPACITY)
                                     },
                                 )
                             }
@@ -205,7 +257,7 @@ class BlurSettings : Fragment() {
                         SettingSwitch(
                             title = stringResource(R.string.window_blurs),
                             subtitle = if (blursEnabled) {
-                                stringResource(R.string.blur_settings_summary_on, blurIntensity)
+                                stringResource(R.string.blur_settings_summary_on, shadeIntensity)
                             } else {
                                 stringResource(R.string.blur_settings_summary_off)
                             },
@@ -220,7 +272,65 @@ class BlurSettings : Fragment() {
                                 )
                             },
                         )
+                    }
+                }
 
+                // 2. Notification Shade Card
+                item {
+                    SettingsCard(
+                        title = stringResource(R.string.df_blur_section_shade),
+                        icon = Icons.Rounded.DashboardCustomize,
+                    ) {
+                        SettingSlider(
+                            title = stringResource(R.string.blur_intensity_title),
+                            value = shadeIntensity,
+                            min = MIN_BLUR_INTENSITY,
+                            max = MAX_BLUR_INTENSITY,
+                            step = 5,
+                            continuous = true,
+                            enabled = blursEnabled,
+                            valueLabel = { pct -> stringResource(R.string.blur_intensity_value, pct) },
+                            onValueChange = { shadeIntensity = it },
+                            onValueChangeFinished = { finalPct ->
+                                Settings.System.putInt(
+                                    cr,
+                                    Settings.System.BLUR_INTENSITY,
+                                    finalPct.coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY),
+                                )
+                            },
+                        )
+
+                        SettingSlider(
+                            title = stringResource(R.string.df_blur_opacity_title),
+                            value = if (shadeOpacity < 0) DEFAULT_SHADE_OPACITY_UI else shadeOpacity,
+                            min = 0,
+                            max = 100,
+                            step = 5,
+                            continuous = true,
+                            enabled = blursEnabled,
+                            valueLabel = { pct ->
+                                if (shadeOpacity < 0) stringResource(R.string.df_blur_opacity_default)
+                                else stringResource(R.string.df_blur_opacity_value, pct)
+                            },
+                            onValueChange = { shadeOpacity = it },
+                            onValueChangeFinished = { finalPct ->
+                                Settings.System.putInt(
+                                    cr,
+                                    Settings.System.SHADE_BLUR_OPACITY,
+                                    finalPct.coerceIn(0, 100),
+                                )
+                            },
+                        )
+                    }
+                }
+
+                // 3. Heads-up Notifications Card
+                item {
+                    val headsUpControlsEnabled = blursEnabled && headsUpBlur
+                    SettingsCard(
+                        title = stringResource(R.string.df_blur_section_headsup),
+                        icon = Icons.Rounded.NotificationsActive,
+                    ) {
                         SettingSwitch(
                             title = stringResource(R.string.heads_up_blur_title),
                             subtitle = stringResource(R.string.heads_up_blur_summary),
@@ -238,22 +348,100 @@ class BlurSettings : Fragment() {
                         )
 
                         SettingSlider(
-                            title = stringResource(R.string.blur_intensity_title),
-                            value = blurIntensity,
+                            title = stringResource(R.string.df_blur_headsup_intensity_title),
+                            value = headsUpIntensity,
+                            min = MIN_BLUR_INTENSITY,
+                            max = MAX_BLUR_INTENSITY,
+                            step = 5,
+                            continuous = true,
+                            enabled = headsUpControlsEnabled,
+                            valueLabel = { pct -> stringResource(R.string.blur_intensity_value, pct) },
+                            onValueChange = { headsUpIntensity = it },
+                            onValueChangeFinished = { finalPct ->
+                                Settings.System.putInt(
+                                    cr,
+                                    Settings.System.HEADS_UP_BLUR_INTENSITY,
+                                    finalPct.coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY),
+                                )
+                            },
+                        )
+
+                        SettingSlider(
+                            title = stringResource(R.string.df_blur_opacity_title),
+                            value = if (headsUpOpacity < 0) DEFAULT_HEADSUP_OPACITY_UI else headsUpOpacity,
+                            min = 0,
+                            max = 100,
+                            step = 5,
+                            continuous = true,
+                            enabled = headsUpControlsEnabled,
+                            valueLabel = { pct ->
+                                if (headsUpOpacity < 0) stringResource(R.string.df_blur_opacity_default)
+                                else stringResource(R.string.df_blur_opacity_value, pct)
+                            },
+                            onValueChange = { headsUpOpacity = it },
+                            onValueChangeFinished = { finalPct ->
+                                Settings.System.putInt(
+                                    cr,
+                                    Settings.System.HEADS_UP_BLUR_OPACITY,
+                                    finalPct.coerceIn(0, 100),
+                                )
+                            },
+                        )
+                    }
+                }
+
+                // 4. Volume Panel Card
+                item {
+                    SettingsCard(
+                        title = stringResource(R.string.df_blur_section_volume),
+                        icon = Icons.Rounded.VolumeUp,
+                    ) {
+                        SettingSlider(
+                            title = stringResource(R.string.df_blur_volume_intensity_title),
+                            value = volumeIntensity,
                             min = MIN_BLUR_INTENSITY,
                             max = MAX_BLUR_INTENSITY,
                             step = 5,
                             continuous = true,
                             enabled = blursEnabled,
                             valueLabel = { pct -> stringResource(R.string.blur_intensity_value, pct) },
-                            onValueChange = { blurIntensity = it },
+                            onValueChange = { volumeIntensity = it },
                             onValueChangeFinished = { finalPct ->
                                 Settings.System.putInt(
                                     cr,
-                                    Settings.System.BLUR_INTENSITY,
+                                    Settings.System.VOLUME_BLUR_INTENSITY,
                                     finalPct.coerceIn(MIN_BLUR_INTENSITY, MAX_BLUR_INTENSITY),
                                 )
                             },
+                        )
+
+                        SettingSlider(
+                            title = stringResource(R.string.df_blur_opacity_title),
+                            value = if (volumeOpacity < 0) DEFAULT_VOLUME_OPACITY_UI else volumeOpacity,
+                            min = 0,
+                            max = 100,
+                            step = 5,
+                            continuous = true,
+                            enabled = blursEnabled,
+                            valueLabel = { pct ->
+                                if (volumeOpacity < 0) stringResource(R.string.df_blur_opacity_default)
+                                else stringResource(R.string.df_blur_opacity_value, pct)
+                            },
+                            onValueChange = { volumeOpacity = it },
+                            onValueChangeFinished = { finalPct ->
+                                Settings.System.putInt(
+                                    cr,
+                                    Settings.System.VOLUME_BLUR_OPACITY,
+                                    finalPct.coerceIn(0, 100),
+                                )
+                            },
+                        )
+
+                        Text(
+                            text = stringResource(R.string.df_blur_volume_zero_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
                 }
@@ -264,22 +452,33 @@ class BlurSettings : Fragment() {
     @Composable
     private fun BlurIllustration(
         enabled: Boolean,
-        headsUpBlur: Boolean,
-        intensityPct: Float,
+        shadeIntensityPct: Float,
+        shadeOpacityPct: Int,
+        headsUpFrosted: Boolean,
+        headsUpOpacityPct: Int,
+        volumeFrosted: Boolean,
+        volumeOpacityPct: Int,
     ) {
         val context = LocalContext.current
         val colors = MaterialTheme.colorScheme
 
-        val shadeColor = remember(context, colors.surfaceContainer) {
+        val baseShadeColor = remember(context, colors.surfaceContainer) {
             runCatching {
                 val fg = Color(context.getColor(com.android.internal.R.color.shade_panel_fg))
                 val bg = Color(context.getColor(com.android.internal.R.color.shade_panel_bg))
                 Color(ColorUtils.compositeColors(fg.toArgb(), bg.toArgb()))
             }.getOrElse { colors.surfaceContainer.copy(alpha = 0.65f) }
         }
+        val shadeOverlayColor = if (!enabled) {
+            colors.surfaceContainer
+        } else if (shadeOpacityPct >= 0) {
+            baseShadeColor.copy(alpha = (shadeOpacityPct / 100f).coerceIn(0f, 1f))
+        } else {
+            baseShadeColor
+        }
 
         val previewBlurDp =
-            (MAX_PREVIEW_BLUR_RADIUS_DP * intensityPct / DEFAULT_BLUR_INTENSITY.toFloat())
+            (MAX_PREVIEW_BLUR_RADIUS_DP * shadeIntensityPct / DEFAULT_BLUR_INTENSITY.toFloat())
                 .coerceAtLeast(0f)
 
         var wallpaperDrawable by remember { mutableStateOf<Drawable?>(null) }
@@ -311,7 +510,7 @@ class BlurSettings : Fragment() {
         ) {
             Box(
                 modifier = Modifier
-                    .width(156.dp)
+                    .width(164.dp)
                     .height(292.dp)
                     .clip(RoundedCornerShape(32.dp))
                     .border(4.dp, Color.Black.copy(alpha = 0.9f), RoundedCornerShape(32.dp))
@@ -339,13 +538,14 @@ class BlurSettings : Fragment() {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(
-                                if (enabled) shadeColor else colors.surfaceContainer,
-                            ),
+                            .background(shadeOverlayColor),
                     )
 
                     QSContent(
-                        headsUpFrosted = enabled && headsUpBlur,
+                        headsUpFrosted = headsUpFrosted,
+                        headsUpOpacityPct = headsUpOpacityPct,
+                        volumeFrosted = volumeFrosted,
+                        volumeOpacityPct = volumeOpacityPct,
                     )
 
                     StatusBar()
@@ -451,7 +651,12 @@ class BlurSettings : Fragment() {
     }
 
     @Composable
-    private fun QSContent(headsUpFrosted: Boolean) {
+    private fun QSContent(
+        headsUpFrosted: Boolean,
+        headsUpOpacityPct: Int,
+        volumeFrosted: Boolean,
+        volumeOpacityPct: Int,
+    ) {
         val colors = MaterialTheme.colorScheme
         val icons = listOf(
             Icons.Rounded.Wifi,
@@ -464,161 +669,205 @@ class BlurSettings : Fragment() {
             Icons.Rounded.NotificationsActive,
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 28.dp, start = 10.dp, end = 10.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            // Live heads-up preview banner showing frosted vs solid row style
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (headsUpFrosted) {
-                            colors.surfaceBright.copy(alpha = 0.62f)
-                        } else {
-                            colors.surfaceBright
-                        },
-                    )
-                    .border(
-                        0.5.dp,
-                        colors.outlineVariant.copy(alpha = if (headsUpFrosted) 0.45f else 0.2f),
-                        RoundedCornerShape(14.dp),
-                    )
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(colors.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.NotificationsActive,
-                        contentDescription = null,
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(10.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.df_blur_preview_headsup_title),
-                        fontSize = 8.sp,
-                        lineHeight = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringResource(R.string.df_blur_preview_headsup_body),
-                        fontSize = 7.sp,
-                        lineHeight = 8.sp,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
+        val headsUpAlpha = when {
+            !headsUpFrosted -> 1f
+            headsUpOpacityPct >= 0 -> (headsUpOpacityPct / 100f).coerceIn(0.08f, 1f)
+            else -> 0.62f
+        }
+        val volumeAlpha = when {
+            !volumeFrosted && volumeOpacityPct < 0 -> 1f
+            volumeOpacityPct >= 0 -> (volumeOpacityPct / 100f).coerceIn(0.08f, 1f)
+            else -> 0.65f
+        }
 
-            repeat(3) { rowIndex ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 28.dp, start = 10.dp, end = 10.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                // Live heads-up preview banner
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.surfaceBright.copy(alpha = headsUpAlpha))
+                        .border(
+                            0.5.dp,
+                            colors.outlineVariant.copy(alpha = if (headsUpFrosted) 0.45f else 0.2f),
+                            RoundedCornerShape(14.dp),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    repeat(2) { colIndex ->
-                        val iconIndex = (rowIndex * 2 + colIndex) % icons.size
-                        val active = rowIndex == 0 && colIndex == 0
-                        Box(
-                            modifier = Modifier
-                                .height(22.dp)
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (active) colors.primary else colors.surfaceBright,
-                                )
-                                .border(
-                                    0.5.dp,
-                                    colors.outlineVariant.copy(alpha = 0.2f),
-                                    RoundedCornerShape(12.dp),
-                                ),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    Box(
+                        modifier = Modifier
+                            .size(18.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(10.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.df_blur_preview_headsup_title),
+                            fontSize = 8.sp,
+                            lineHeight = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.df_blur_preview_headsup_body),
+                            fontSize = 7.sp,
+                            lineHeight = 8.sp,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                repeat(3) { rowIndex ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        repeat(2) { colIndex ->
+                            val iconIndex = (rowIndex * 2 + colIndex) % icons.size
+                            val active = rowIndex == 0 && colIndex == 0
+                            Box(
+                                modifier = Modifier
+                                    .height(22.dp)
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (active) colors.primary else colors.surfaceBright,
+                                    )
+                                    .border(
+                                        0.5.dp,
+                                        colors.outlineVariant.copy(alpha = 0.2f),
+                                        RoundedCornerShape(12.dp),
+                                    ),
+                                contentAlignment = Alignment.CenterStart,
                             ) {
-                                Icon(
-                                    imageVector = icons[iconIndex],
-                                    contentDescription = null,
-                                    modifier = Modifier.size(9.dp),
-                                    tint = if (active) colors.onPrimary else colors.primary,
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .height(2.5.dp)
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(1.5.dp))
-                                        .background(
-                                            if (active) colors.onPrimary.copy(alpha = 0.7f)
-                                            else colors.onSurface.copy(alpha = 0.4f),
-                                        ),
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = icons[iconIndex],
+                                        contentDescription = null,
+                                        modifier = Modifier.size(9.dp),
+                                        tint = if (active) colors.onPrimary else colors.primary,
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .height(2.5.dp)
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(1.5.dp))
+                                            .background(
+                                                if (active) colors.onPrimary.copy(alpha = 0.7f)
+                                                else colors.onSurface.copy(alpha = 0.4f),
+                                            ),
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceBright),
-                contentAlignment = Alignment.CenterStart,
-            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.62f)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(colors.primary),
-                )
-                Icon(
-                    imageVector = Icons.Rounded.Brightness6,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(start = 4.dp)
-                        .size(8.dp),
-                    tint = colors.onPrimary,
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
+                        .fillMaxWidth()
+                        .height(12.dp)
                         .clip(CircleShape)
                         .background(colors.surfaceBright),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.62f)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(colors.primary),
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.Brightness6,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(start = 4.dp)
+                            .size(8.dp),
+                        tint = colors.onPrimary,
+                    )
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceBright),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(11.dp),
+                            tint = colors.onSurface,
+                        )
+                    }
+                }
+            }
+
+            // Live mini volume pill preview docked on the right edge
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 6.dp, top = 74.dp)
+                    .width(20.dp)
+                    .height(74.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceBright.copy(alpha = volumeAlpha))
+                    .border(
+                        0.5.dp,
+                        colors.outlineVariant.copy(alpha = if (volumeFrosted) 0.5f else 0.25f),
+                        CircleShape,
+                    )
+                    .padding(3.dp),
+                verticalArrangement = Arrangement.Bottom,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.62f)
+                        .clip(CircleShape)
+                        .background(colors.primary),
+                    contentAlignment = Alignment.BottomCenter,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Settings,
+                        imageVector = Icons.Rounded.VolumeUp,
                         contentDescription = null,
-                        modifier = Modifier.size(11.dp),
-                        tint = colors.onSurface,
+                        tint = colors.onPrimary,
+                        modifier = Modifier
+                            .padding(bottom = 4.dp)
+                            .size(9.dp),
                     )
                 }
             }
@@ -629,6 +878,10 @@ class BlurSettings : Fragment() {
         private const val MIN_BLUR_INTENSITY = 0
         private const val MAX_BLUR_INTENSITY = 200
         private const val DEFAULT_BLUR_INTENSITY = 100
+        private const val DEFAULT_OPACITY = -1
+        private const val DEFAULT_SHADE_OPACITY_UI = 60
+        private const val DEFAULT_HEADSUP_OPACITY_UI = 65
+        private const val DEFAULT_VOLUME_OPACITY_UI = 65
         private const val MAX_PREVIEW_BLUR_RADIUS_DP = 34f
     }
 }
