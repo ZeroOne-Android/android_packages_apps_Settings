@@ -523,4 +523,30 @@
     <!-- Notification summaries: on-device model -->
     <string name="notification_summarization_model_title">On-device model</string>
     <string name="notification_summarization_model_summary">Download, update or delete the model that writes summaries</string>
+
+    <!-- About phone Bento redesign -->
+    <string name="about_bento_metric_android">Android</string>
+    <string name="about_bento_metric_codename">Codename</string>
+    <string name="about_bento_metric_build_type">Release</string>
+    <string name="about_bento_tap_to_rename">Tap to rename device</string>
+    <string name="about_bento_storage_used">%1$s used of %2$s GB</string>
+    <string name="about_bento_section_hardware">Hardware Specs</string>
+    <string name="about_bento_spec_processor">Processor</string>
+    <string name="about_bento_spec_memory">Memory</string>
+    <string name="about_bento_spec_battery">Battery</string>
+    <string name="about_bento_spec_display">Display</string>
+    <string name="about_bento_ram_value">%1$d GB RAM</string>
+    <string name="about_bento_rom_value">%1$s GB Storage</string>
+    <string name="about_bento_battery_value">%1$d mAh</string>
+    <string name="about_bento_refresh_rate">%1$d Hz</string>
+    <string name="about_bento_section_software">Software &amp; Security</string>
+    <string name="about_bento_section_details">Details &amp; Tools</string>
+    <string name="about_bento_more_info_summary">SIM status, IMEI, IP &amp; MAC, uptime, legal</string>
+    <string name="about_bento_hardware_summary">Model, serial number, hardware details</string>
+    <string name="about_bento_copy_summary_title">Copy device summary</string>
+    <string name="about_bento_copy_summary_subtitle">Copy ROM, build, kernel, and hardware info</string>
+    <string name="about_bento_kernel_tap_hint">Tap to toggle full kernel string, hold to copy</string>
+    <string name="about_bento_dev_enabled_badge">Dev</string>
+    <string name="about_bento_official_badge">Official</string>
+    <string name="about_bento_rename_error">Enter a valid device name</string>
 </resources>
