@@ -141,8 +141,8 @@ import org.zeroone.customizations.compose.theme.ZeroOneTheme
 
 private const val PROP_DERPFEST_VERSION = "ro.zeroone.version"
 private const val PROP_DERPFEST_RELEASE_TYPE = "ro.zeroone.releasetype"
-private const val CHANGELOG_ACTIVITY = "org.derpfest.changelog.MainActivity"
-private val CHANGELOG_PACKAGES = arrayOf("org.derpfest.changelog", "org.derpfest.changelog.dev")
+private const val CHANGELOG_ACTIVITY = "org.zeroone.changelog.MainActivity"
+private val CHANGELOG_PACKAGES = arrayOf("org.zeroone.changelog", "org.zeroone.changelog.dev")
 
 /** Reactive refresh handle so [AboutDevice] can trigger instant Compose updates. */
 class AboutDeviceRefreshState {

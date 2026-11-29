@@ -44,11 +44,11 @@ public class DerpFestHeaderPreferenceController extends BasePreferenceController
     private static final String TAG = "DerpFestHeader";
     private static final int CAPTURE_ATTEMPTS = 20;
     private static final long CAPTURE_INTERVAL_MS = 150L;
-    private static final String CHANGELOG_ACTIVITY = "org.derpfest.changelog.MainActivity";
+    private static final String CHANGELOG_ACTIVITY = "org.zeroone.changelog.MainActivity";
     /** Product package first. The suffix is the sideloaded debug build. */
     private static final String[] CHANGELOG_PACKAGES = {
-            "org.derpfest.changelog",
-            "org.derpfest.changelog.dev",
+            "org.zeroone.changelog",
+            "org.zeroone.changelog.dev",
     };
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
