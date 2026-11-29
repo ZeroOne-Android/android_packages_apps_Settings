@@ -536,7 +536,7 @@ private fun AboutDeviceScreen(
                             appendLine("Device: ${data.deviceName} (${Build.MODEL} / ${Build.DEVICE})")
                             appendLine("Android: ${data.androidVersion}")
                             if (data.derpVersion.isNotBlank()) {
-                                appendLine("DerpFest: ${data.derpVersion}")
+                                appendLine("ZeroOne: ${data.derpVersion}")
                             }
                             if (data.securityPatch.isNotBlank()) {
                                 appendLine("Security Patch: ${data.securityPatch}")

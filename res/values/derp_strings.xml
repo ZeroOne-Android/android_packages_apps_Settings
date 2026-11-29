@@ -5,8 +5,8 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 
-    <!-- About phone screen, DerpFest version -->
-    <string name="derpfest_version">DerpFest version</string>
+    <!-- About phone screen, ZeroOne version -->
+    <string name="derpfest_version">ZeroOne version</string>
 
     <!-- Hardware info -->
     <string name="soc_model">SoC Model</string>
@@ -36,9 +36,9 @@
          %1$s is the maintainer line, %2$s is derpfest_whats_new. -->
     <string name="derpfest_about_header_content_description">%1$s. %2$s</string>
 
-    <!-- DerpFest official banner -->
+    <!-- ZeroOne official banner -->
     <string name="derp_official_title">Did you know?</string>
-    <string name="derp_official_summary">You\'re currently running an official build of DerpFest.</string>
+    <string name="derp_official_summary">You\'re currently running an official build of ZeroOne.</string>
 
     <!-- About Device - Custom firmware version display -->
     <string name="about_device_firmware_version" translatable="false">Android 17</string>
@@ -287,9 +287,9 @@
     <string name="show_ime_space_title">Show IME button space</string>
     <string name="show_ime_space_summary">Enable the input method quick switch feature to switch input methods or hide the on-screen keyboard from the feature bar at the bottom of the screen when typing</string>
 
-    <!-- DerpFest Customizations on homepage -->
-    <string name="derpfest_customizations_title">DerpFest Customizations</string>
-    <string name="derpfest_customizations_summary">Where the broken stuff is placed</string>
+    <!-- ZeroOne Customizations on homepage -->
+    <string name="derpfest_customizations_title">ZeroOne Customizations</string>
+    <string name="derpfest_customizations_summary">Personalize visuals, motion, blur, and controls</string>
     <string name="menu_key_derpfest">top_level_derpfest_customizations</string>
 
     <!-- Running services - Background processes tab -->
@@ -322,12 +322,12 @@
     <string name="button_settings_title">Button settings</string>
     <string name="gamespace_title">GameSpace</string>
 
-    <!-- DerpFest homepage suggestion cards [CHAR LIMIT=55] -->
-    <string name="derpfest_suggestion_welcome_title">Welcome to DerpFest</string>
+    <!-- ZeroOne homepage suggestion cards [CHAR LIMIT=55] -->
+    <string name="derpfest_suggestion_welcome_title">Welcome to ZeroOne</string>
     <string name="derpfest_suggestion_welcome_summary">Explore your new ROM and make it yours</string>
     <string name="derpfest_suggestion_gamespace_title">GameSpace</string>
     <string name="derpfest_suggestion_gamespace_summary">Optimize your gaming experience</string>
-    <string name="derpfest_suggestion_customizations_title">DerpFest Customizations</string>
+    <string name="derpfest_suggestion_customizations_title">ZeroOne Customizations</string>
     <string name="derpfest_suggestion_customizations_summary">Customize your device appearance and behavior</string>
     <string name="derpfest_suggestion_spoofing_title">Spoofing</string>
     <string name="derpfest_suggestion_spoofing_summary">Manage device fingerprint and properties</string>
