@@ -58,8 +58,8 @@ android_library {
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
-        "DerpFestCustomizations/src/**/*.java",
-        "DerpFestCustomizations/src/**/*.kt",
+        "ZeroOneCustomizations/src/**/*.java",
+        "ZeroOneCustomizations/src/**/*.kt",
     ],
     exclude_srcs: [
         "src/com/android/settings/biometrics/fingerprint2/lib/**/*.kt",
@@ -67,7 +67,7 @@ android_library {
     javac_shard_size: 50,
     use_resource_processor: true,
 
-    aaptflags: ["--extra-packages org.derpfest.customizations"],
+    aaptflags: ["--extra-packages org.zeroone.customizations"],
 
     resource_dirs: [
         "res",
@@ -75,7 +75,7 @@ android_library {
         "res-product",
         "res-derp",
         "stub/ui/res",
-        "DerpFestCustomizations/res",
+        "ZeroOneCustomizations/res",
     ],
     optional_uses_libs: ["com.android.extensions.appfunctions"],
     static_libs: [

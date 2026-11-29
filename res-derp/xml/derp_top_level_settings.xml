@@ -57,13 +57,13 @@
         android:title="@string/top_level_personalize"
         android:layout="@layout/derp_first_header_pref">
         <com.android.settings.widget.HomepagePreference
-            android:fragment="org.derpfest.customizations.DerpFestCustomizations"
+            android:fragment="org.zeroone.customizations.ZeroOneCustomizations"
             android:icon="@drawable/ic_homepage_derpfest"
             android:key="top_level_derpfest"
             android:order="-160"
             android:title="@string/derpfest_customizations_title"
             settings:highlightableMenuKey="@string/menu_key_derpfest"
-            settings:controller="org.derpfest.customizations.TopLevelDerpFestCustomizationsPreferenceController"/>
+            settings:controller="org.zeroone.customizations.TopLevelZeroOneCustomizationsPreferenceController"/>
 
         <com.android.settings.widget.HomepagePreference
             android:fragment="com.android.settings.DisplaySettings"

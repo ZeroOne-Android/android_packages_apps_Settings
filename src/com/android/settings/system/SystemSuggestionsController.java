@@ -71,8 +71,8 @@ public class SystemSuggestionsController extends BasePreferenceController {
         // Add spoofing suggestion
         Intent spoofingIntent = createSpoofingIntent(context);
         if (spoofingIntent != null) {
-            // Get spoofing title from DerpFestCustomizations package
-            String spoofingTitle = getStringFromPackage(context, "org.derpfest.customizations", 
+            // Get spoofing title from ZeroOneCustomizations package
+            String spoofingTitle = getStringFromPackage(context, "org.zeroone.customizations", 
                     "spoofing_title");
             if (spoofingTitle == null) {
                 spoofingTitle = "Spoofing"; // Fallback
@@ -116,10 +116,10 @@ public class SystemSuggestionsController extends BasePreferenceController {
         try {
             // Use SubSettingLauncher to create an Intent that loads spoofing fragment
             Intent intent = new SubSettingLauncher(context)
-                    .setDestination("org.derpfest.customizations.fragment.Spoofing")
-                    .setTitleRes("org.derpfest.customizations", 
+                    .setDestination("org.zeroone.customizations.fragment.Spoofing")
+                    .setTitleRes("org.zeroone.customizations", 
                             context.getResources().getIdentifier("spoofing_title", "string", 
-                                    "org.derpfest.customizations"))
+                                    "org.zeroone.customizations"))
                     .setSourceMetricsCategory(0)
                     .toIntent();
             // Verify the intent can be resolved

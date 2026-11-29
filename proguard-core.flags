@@ -1,2 +1,2 @@
-# DerpFestCustomizations
--keep class org.derpfest.customizations.**
+# ZeroOneCustomizations
+-keep class org.zeroone.customizations.**

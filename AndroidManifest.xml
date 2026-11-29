@@ -380,7 +380,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
-                       android:value="org.derpfest.customizations.fragment.HeadsUpSettings"/>
+                       android:value="org.zeroone.customizations.fragment.HeadsUpSettings"/>
         </activity>
 
         <activity android:name=".Settings$ResetMobileNetworkSettingsActivity"
@@ -6390,7 +6390,7 @@
         </service>
 
         <receiver
-            android:name="org.derpfest.customizations.keybox.KeyboxStatusReceiver"
+            android:name="org.zeroone.customizations.keybox.KeyboxStatusReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -6398,12 +6398,12 @@
         </receiver>
 
         <service
-            android:name="org.derpfest.customizations.keybox.KeyboxStatusJobService"
+            android:name="org.zeroone.customizations.keybox.KeyboxStatusJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <!-- DerpFest Customizations activity -->
-        <activity android:name=".Settings$DerpFestCustomizationsActivity"
+        <!-- ZeroOne Customizations activity -->
+        <activity android:name=".Settings$ZeroOneCustomizationsActivity"
                   android:label="@string/derpfest_customizations_title"
                   android:exported="true"
                   android:parentActivityName="com.android.settings">
@@ -6411,8 +6411,17 @@
                 <action android:name="com.android.settings.action.SETTINGS"/>
             </intent-filter>
             <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
-                       android:value="org.derpfest.customizations.DerpFestCustomizations"/>
+                       android:value="org.zeroone.customizations.ZeroOneCustomizations"/>
         </activity>
+        <!-- DerpFest apps (DerpFestParts, tiles) still open the old component name -->
+        <activity-alias android:name=".Settings$DerpFestCustomizationsActivity"
+                  android:targetActivity=".Settings$ZeroOneCustomizationsActivity"
+                  android:label="@string/derpfest_customizations_title"
+                  android:exported="true">
+            <meta-data android:name="com.android.settings.FRAGMENT_CLASS"
+                       android:value="org.zeroone.customizations.ZeroOneCustomizations"/>
+        </activity-alias>
+
         <!-- This is the longest AndroidManifest.xml ever. -->
 
         <!-- Clear calling -->

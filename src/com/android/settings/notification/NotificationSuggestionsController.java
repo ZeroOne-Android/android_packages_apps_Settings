@@ -58,11 +58,11 @@ public class NotificationSuggestionsController extends BasePreferenceController 
 
         List<SettingsSuggestionsPreference.SuggestionItem> suggestions = new ArrayList<>();
 
-        // Add notifications suggestion (DerpFestCustomizations)
+        // Add notifications suggestion (ZeroOneCustomizations)
         Intent notificationsIntent = createNotificationsIntent(context);
         if (notificationsIntent != null) {
-            // Get notifications title from DerpFestCustomizations package
-            String notificationsTitle = getStringFromPackage(context, "org.derpfest.customizations", 
+            // Get notifications title from ZeroOneCustomizations package
+            String notificationsTitle = getStringFromPackage(context, "org.zeroone.customizations", 
                     "notifications_title");
             if (notificationsTitle == null) {
                 notificationsTitle = "Notifications"; // Fallback
@@ -76,8 +76,8 @@ public class NotificationSuggestionsController extends BasePreferenceController 
         // Add edge light suggestion
         Intent edgeLightIntent = createEdgeLightIntent(context);
         if (edgeLightIntent != null) {
-            // Get edge light title from DerpFestCustomizations package
-            String edgeLightTitle = getStringFromPackage(context, "org.derpfest.customizations",
+            // Get edge light title from ZeroOneCustomizations package
+            String edgeLightTitle = getStringFromPackage(context, "org.zeroone.customizations",
                     "edge_light_title");
             if (edgeLightTitle == null) {
                 edgeLightTitle = "Edge light"; // Fallback
@@ -110,10 +110,10 @@ public class NotificationSuggestionsController extends BasePreferenceController 
         try {
             // Use SubSettingLauncher to create an Intent that loads notifications fragment
             Intent intent = new SubSettingLauncher(context)
-                    .setDestination("org.derpfest.customizations.fragment.Notifications")
-                    .setTitleRes("org.derpfest.customizations", 
+                    .setDestination("org.zeroone.customizations.fragment.Notifications")
+                    .setTitleRes("org.zeroone.customizations", 
                             context.getResources().getIdentifier("notifications_title", "string", 
-                                    "org.derpfest.customizations"))
+                                    "org.zeroone.customizations"))
                     .setSourceMetricsCategory(0)
                     .toIntent();
             // Verify the intent can be resolved
@@ -130,10 +130,10 @@ public class NotificationSuggestionsController extends BasePreferenceController 
         try {
             // Use SubSettingLauncher to create an Intent that loads edge light fragment
             Intent intent = new SubSettingLauncher(context)
-                    .setDestination("org.derpfest.customizations.fragment.EdgeLightSettings")
-                    .setTitleRes("org.derpfest.customizations",
+                    .setDestination("org.zeroone.customizations.fragment.EdgeLightSettings")
+                    .setTitleRes("org.zeroone.customizations",
                             context.getResources().getIdentifier("edge_light_title", "string",
-                                    "org.derpfest.customizations"))
+                                    "org.zeroone.customizations"))
                     .setSourceMetricsCategory(0)
                     .toIntent();
             // Verify the intent can be resolved

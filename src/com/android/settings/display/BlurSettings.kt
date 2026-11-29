@@ -93,11 +93,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.derpfest.customizations.compose.components.SettingSlider
-import org.derpfest.customizations.compose.components.SettingSwitch
-import org.derpfest.customizations.compose.components.SettingsCard
-import org.derpfest.customizations.compose.components.StatusChip
-import org.derpfest.customizations.compose.theme.DerpFestTheme
+import org.zeroone.customizations.compose.components.SettingSlider
+import org.zeroone.customizations.compose.components.SettingSwitch
+import org.zeroone.customizations.compose.components.SettingsCard
+import org.zeroone.customizations.compose.components.StatusChip
+import org.zeroone.customizations.compose.theme.ZeroOneTheme
 
 /**
  * Window blur page styled in ZeroEngine/ZeroLauncher's Bento Expressive language,
@@ -113,7 +113,7 @@ class BlurSettings : Fragment() {
     ): View = ComposeView(requireContext()).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
-            DerpFestTheme {
+            ZeroOneTheme {
                 BlurSettingsScreen()
             }
         }

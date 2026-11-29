@@ -168,7 +168,7 @@ public class DerpFestSuggestionProvider {
     private static Intent createWelcomeIntent(Context context) {
         try {
             Intent intent = new SubSettingLauncher(context)
-                    .setDestination("org.derpfest.customizations.DerpFestCustomizations")
+                    .setDestination("org.zeroone.customizations.ZeroOneCustomizations")
                     .setTitleRes(R.string.derpfest_suggestion_customizations_title)
                     .setSourceMetricsCategory(0)
                     .toIntent();
@@ -278,7 +278,7 @@ public class DerpFestSuggestionProvider {
     private static Intent createCustomizationsIntent(Context context) {
         try {
             Intent intent = new SubSettingLauncher(context)
-                    .setDestination("org.derpfest.customizations.DerpFestCustomizations")
+                    .setDestination("org.zeroone.customizations.ZeroOneCustomizations")
                     .setTitleRes(R.string.derpfest_suggestion_customizations_title)
                     .setSourceMetricsCategory(0)
                     .toIntent();
@@ -295,7 +295,7 @@ public class DerpFestSuggestionProvider {
     private static Intent createSpoofingIntent(Context context) {
         try {
             Intent intent = new SubSettingLauncher(context)
-                    .setDestination("org.derpfest.customizations.fragment.Spoofing")
+                    .setDestination("org.zeroone.customizations.fragment.Spoofing")
                     .setTitleRes(R.string.derpfest_suggestion_spoofing_title)
                     .setSourceMetricsCategory(0)
                     .toIntent();

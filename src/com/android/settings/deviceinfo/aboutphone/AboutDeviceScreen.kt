@@ -132,12 +132,12 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.derpfest.customizations.compose.components.Haptic
-import org.derpfest.customizations.compose.components.NavRow
-import org.derpfest.customizations.compose.components.SettingsCard
-import org.derpfest.customizations.compose.components.rememberHaptic
-import org.derpfest.customizations.compose.components.squishable
-import org.derpfest.customizations.compose.theme.DerpFestTheme
+import org.zeroone.customizations.compose.components.Haptic
+import org.zeroone.customizations.compose.components.NavRow
+import org.zeroone.customizations.compose.components.SettingsCard
+import org.zeroone.customizations.compose.components.rememberHaptic
+import org.zeroone.customizations.compose.components.squishable
+import org.zeroone.customizations.compose.theme.ZeroOneTheme
 
 private const val PROP_DERPFEST_VERSION = "ro.zeroone.version"
 private const val PROP_DERPFEST_RELEASE_TYPE = "ro.zeroone.releasetype"
@@ -169,7 +169,7 @@ fun createAboutDeviceComposeView(
 ): View = ComposeView(context).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
-        DerpFestTheme {
+        ZeroOneTheme {
             AboutDeviceScreen(
                 refreshTick = refreshState.tick,
                 actions = actions,

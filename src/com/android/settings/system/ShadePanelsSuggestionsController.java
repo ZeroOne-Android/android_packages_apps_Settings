@@ -71,7 +71,7 @@ public class ShadePanelsSuggestionsController extends BasePreferenceController {
     private Intent createQsIntent(Context context) {
         try {
             Intent intent = new SubSettingLauncher(context)
-                    .setDestination("org.derpfest.customizations.fragment.QS")
+                    .setDestination("org.zeroone.customizations.fragment.QS")
                     .setTitleRes(R.string.qs_title)
                     .setSourceMetricsCategory(0)
                     .toIntent();
