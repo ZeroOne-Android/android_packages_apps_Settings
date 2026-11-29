@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 ZeroOne OS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Solid accent disc holding a homepage category icon -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/settingslib_materialColorPrimary" />
+</shape>

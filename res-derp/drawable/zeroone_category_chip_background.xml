@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 ZeroOne OS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Solid tonal pill behind a homepage category label -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/settingslib_materialColorPrimaryContainer" />
+    <corners android:radius="100dp" />
+</shape>
