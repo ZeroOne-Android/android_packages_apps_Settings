@@ -525,7 +525,7 @@ public class TopLevelSettings extends DashboardFragment implements SplitLayoutLi
         Preference derpfest = findPreference(KEY_DERPFEST);
         if (derpfest != null) {
             String[] summaries = getContext().getResources().getStringArray(
-                    R.array.derpfest_summaries);
+                    R.array.zeroone_summaries);
             Random rnd = new Random();
             int summNO = rnd.nextInt(summaries.length);
             derpfest.setSummary(summaries[summNO]);

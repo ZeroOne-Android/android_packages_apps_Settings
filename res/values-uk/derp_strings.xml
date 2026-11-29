@@ -166,7 +166,7 @@
     <string name="touch_haptic_summary">Кастомізувати тактильний відгук для системних віджетів</string>
     <string name="custom_timeout_summary_5secs">5 секунд</string>
     <string name="always_on_display_schedule_mixed_sunset">Вмикається від заходу сонця до певного часу</string>
-    <string name="keywords_top_level_device_info">about phone, derpfest, device name</string>
+    <string name="keywords_top_level_device_info">about phone, zeroone, device name</string>
     <string name="incall_vibrate_call_wait_title">Вібрація в режимі очікування дзвінка</string>
     <string name="timeout_summary_12hours">12 годин</string>
     <string name="selinux_status">Статус SELinux</string>
