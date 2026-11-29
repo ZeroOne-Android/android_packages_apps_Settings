@@ -17,7 +17,7 @@ import com.android.settings.core.BasePreferenceController;
 public class DerpFestVersionPreferenceController extends BasePreferenceController {
 
     @VisibleForTesting
-    static final String DERPFEST_VERSION_PROPERTY = "ro.derpfest.version";
+    static final String DERPFEST_VERSION_PROPERTY = "ro.zeroone.version";
 
     public DerpFestVersionPreferenceController(Context context, String preferenceKey) {
         super(context, preferenceKey);

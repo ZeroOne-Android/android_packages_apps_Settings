@@ -54,7 +54,7 @@ class DerpFestVersionDetailPreference :
         )
 
     companion object {
-        const val DERPFEST_VERSION_PROPERTY: String = "ro.derpfest.version"
+        const val DERPFEST_VERSION_PROPERTY: String = "ro.zeroone.version"
     }
 }
 // LINT.ThenChange(DerpFestVersionPreferenceController.java)

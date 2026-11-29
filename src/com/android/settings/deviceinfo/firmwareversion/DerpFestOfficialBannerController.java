@@ -31,7 +31,7 @@ public class DerpFestOfficialBannerController extends BasePreferenceController {
 
     private static final String TAG = "derpfestOfficialBannerCtrl";
 
-    private static final String KEY_DERP_VERSION_PROP = "ro.derpfest.releasetype";
+    private static final String KEY_DERP_VERSION_PROP = "ro.zeroone.releasetype";
 
     private boolean mIsOfficialBuild = false;
 

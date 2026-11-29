@@ -139,8 +139,8 @@ import org.derpfest.customizations.compose.components.rememberHaptic
 import org.derpfest.customizations.compose.components.squishable
 import org.derpfest.customizations.compose.theme.DerpFestTheme
 
-private const val PROP_DERPFEST_VERSION = "ro.derpfest.version"
-private const val PROP_DERPFEST_RELEASE_TYPE = "ro.derpfest.releasetype"
+private const val PROP_DERPFEST_VERSION = "ro.zeroone.version"
+private const val PROP_DERPFEST_RELEASE_TYPE = "ro.zeroone.releasetype"
 private const val CHANGELOG_ACTIVITY = "org.derpfest.changelog.MainActivity"
 private val CHANGELOG_PACKAGES = arrayOf("org.derpfest.changelog", "org.derpfest.changelog.dev")
 
