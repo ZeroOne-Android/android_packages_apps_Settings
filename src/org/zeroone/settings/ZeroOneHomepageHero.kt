@@ -5,6 +5,7 @@
 
 package org.zeroone.settings
 
+import android.app.UiModeManager
 import android.app.settings.SettingsEnums
 import android.content.Context
 import android.content.Intent
@@ -14,8 +15,10 @@ import android.hardware.display.DisplayManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
+import android.os.PowerManager
 import android.os.StatFs
 import android.os.SystemProperties
+import android.os.UserHandle
 import android.provider.Settings
 import android.text.format.Formatter
 import android.view.Display
@@ -42,6 +45,10 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Brightness6
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DashboardCustomize
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +95,16 @@ import org.zeroone.customizations.compose.theme.ZeroOneTheme
 import kotlin.math.roundToInt
 
 private const val PROP_ZEROONE_VERSION = "ro.zeroone.version"
+private const val KEY_ZEROONE_QS_CC_STYLE = "zeroone_qs_cc_style"
+
+private fun ccPresetShortName(id: Int): String = when (id) {
+    1 -> "OxygenOS"
+    2 -> "ColorOS"
+    3 -> "HyperOS"
+    4 -> "iOS 26"
+    5 -> "OriginOS"
+    else -> "ZeroOne"
+}
 
 private data class HomeTelemetry(
     val deviceName: String,
@@ -101,6 +118,8 @@ private data class HomeTelemetry(
     val storageFraction: Float,
     val refreshRateHz: Int,
     val isDarkMode: Boolean,
+    val powerSaveMode: Boolean,
+    val ccPresetId: Int,
 )
 
 private fun readHomeTelemetry(context: Context): HomeTelemetry {
@@ -147,6 +166,15 @@ private fun readHomeTelemetry(context: Context): HomeTelemetry {
 
     val nightMask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
     val isDark = nightMask == Configuration.UI_MODE_NIGHT_YES
+    val powerSave = context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    val ccPresetId = runCatching {
+        Settings.Secure.getIntForUser(
+            context.contentResolver,
+            KEY_ZEROONE_QS_CC_STYLE,
+            0,
+            UserHandle.USER_CURRENT,
+        )
+    }.getOrDefault(0)
 
     return HomeTelemetry(
         deviceName = deviceName,
@@ -160,6 +188,8 @@ private fun readHomeTelemetry(context: Context): HomeTelemetry {
         storageFraction = storageFraction,
         refreshRateHz = rate,
         isDarkMode = isDark,
+        powerSaveMode = powerSave,
+        ccPresetId = ccPresetId,
     )
 }
 
@@ -240,7 +270,11 @@ fun ZeroOneHomepageDashboard(modifier: Modifier = Modifier) {
                     badgeColor = colors.primaryContainer,
                     iconTint = colors.onPrimaryContainer,
                     title = stringResource(R.string.zeroone_home_tile_zeroone),
-                    subtitle = stringResource(R.string.zeroone_home_tile_zeroone_sub),
+                    subtitle = if (telemetry.ccPresetId != 0) {
+                        ccPresetShortName(telemetry.ccPresetId)
+                    } else {
+                        stringResource(R.string.zeroone_home_tile_zeroone_sub)
+                    },
                     progress = null,
                     progressColor = colors.primary,
                     modifier = Modifier.weight(1f),
@@ -302,6 +336,108 @@ fun ZeroOneHomepageDashboard(modifier: Modifier = Modifier) {
                     },
                 )
             }
+
+            // Quick Action Pill Strip: 1-tap QS Control Center Studio, Dark/Light Mode, Monet Colors
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                QuickActionPill(
+                    icon = Icons.Rounded.DashboardCustomize,
+                    label = stringResource(
+                        R.string.zeroone_home_chip_qs,
+                        ccPresetShortName(telemetry.ccPresetId),
+                    ),
+                    highlighted = telemetry.ccPresetId != 0,
+                    modifier = Modifier.weight(1.35f),
+                    onClick = {
+                        haptic(Haptic.CLICK)
+                        launchSubSetting(context, "org.zeroone.customizations.fragment.QS")
+                    },
+                )
+                QuickActionPill(
+                    icon = if (telemetry.isDarkMode) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                    label = stringResource(
+                        if (telemetry.isDarkMode) R.string.zeroone_home_chip_dark
+                        else R.string.zeroone_home_chip_light,
+                    ),
+                    highlighted = telemetry.isDarkMode,
+                    enabled = !telemetry.powerSaveMode,
+                    modifier = Modifier.weight(0.95f),
+                    onClick = {
+                        haptic(Haptic.CLICK)
+                        val uiModeManager = context.getSystemService(UiModeManager::class.java)
+                        uiModeManager?.nightMode = if (telemetry.isDarkMode) {
+                            UiModeManager.MODE_NIGHT_NO
+                        } else {
+                            UiModeManager.MODE_NIGHT_YES
+                        }
+                    },
+                )
+                QuickActionPill(
+                    icon = Icons.Rounded.Palette,
+                    label = stringResource(R.string.zeroone_home_chip_colors),
+                    highlighted = false,
+                    modifier = Modifier.weight(0.95f),
+                    onClick = {
+                        haptic(Haptic.CLICK)
+                        launchSubSetting(context, "org.zeroone.customizations.fragment.MonetSettings")
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionPill(
+    icon: ImageVector,
+    label: String,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    val container = if (highlighted) colors.primaryContainer.copy(alpha = 0.72f)
+    else colors.surfaceContainerLow
+    val content = if (highlighted) colors.onPrimaryContainer else colors.onSurface
+    val borderColor = if (highlighted) colors.primary.copy(alpha = 0.36f)
+    else colors.outlineVariant.copy(alpha = 0.34f)
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .height(40.dp)
+            .squishable(scaleDown = 0.95f),
+        shape = CircleShape,
+        color = container,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = content.copy(alpha = if (enabled) 1f else 0.42f),
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(modifier = Modifier.size(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                color = content.copy(alpha = if (enabled) 1f else 0.42f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

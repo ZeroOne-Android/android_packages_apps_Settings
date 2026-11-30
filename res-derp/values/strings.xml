@@ -47,4 +47,8 @@
     <string name="zeroone_home_tile_storage_stats">%1$s / %2$s</string>
     <string name="zeroone_home_tile_display_dark">%1$d Hz · Dark</string>
     <string name="zeroone_home_tile_display_light">%1$d Hz · Light</string>
+    <string name="zeroone_home_chip_qs">QS · %1$s</string>
+    <string name="zeroone_home_chip_dark">Dark</string>
+    <string name="zeroone_home_chip_light">Light</string>
+    <string name="zeroone_home_chip_colors">Colors</string>
 </resources>
