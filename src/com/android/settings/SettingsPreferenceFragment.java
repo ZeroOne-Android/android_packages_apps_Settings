@@ -179,6 +179,7 @@ public abstract class SettingsPreferenceFragment extends InstrumentedPreferenceF
         RecyclerView recyclerView =
                 super.onCreateRecyclerView(inflater, parent, savedInstanceState);
         recyclerView.setFocusable(false);
+        org.zeroone.settings.ZeroOnePreferenceStyler.attach(this, recyclerView);
         return AccessibilityFragmentUtils.addCollectionInfoToAccessibilityDelegate(recyclerView);
     }
 

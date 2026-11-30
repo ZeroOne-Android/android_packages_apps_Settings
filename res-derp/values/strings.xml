@@ -35,4 +35,16 @@
     <string name="blur_settings_summary_off">Off</string>
     <string name="heads_up_blur_title">Blur heads-up notifications</string>
     <string name="heads_up_blur_summary">Give pop-up notifications the same frosted background as the notification shade</string>
+
+    <!-- ZeroOne Settings homepage redesign -->
+    <string name="zeroone_home_badge">ZEROONE %1$s</string>
+    <string name="zeroone_home_os_subtitle">ZeroOne OS %1$s · Android %2$s</string>
+    <string name="zeroone_home_tile_zeroone">ZeroOne</string>
+    <string name="zeroone_home_tile_zeroone_sub">Customizations</string>
+    <string name="zeroone_home_tile_battery_charging">Charging · %1$d%%</string>
+    <string name="zeroone_home_tile_battery_stats">%1$d%% · %2$d°C</string>
+    <string name="zeroone_home_tile_battery_pct">%1$d%%</string>
+    <string name="zeroone_home_tile_storage_stats">%1$s / %2$s</string>
+    <string name="zeroone_home_tile_display_dark">%1$d Hz · Dark</string>
+    <string name="zeroone_home_tile_display_light">%1$d Hz · Light</string>
 </resources>

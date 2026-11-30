@@ -153,6 +153,8 @@ public class SettingsBaseActivity extends FragmentActivity implements CategoryHa
             return;
         }
         setActionBar(toolbar);
+        org.zeroone.settings.ZeroOneSubPageStyler.attach(
+                this, toolbar, mCollapsingToolbarLayout, mAppBarLayout);
 
         getToolbarDelegate().initToolbarButtonsContainer(findViewById(
                 com.android.settingslib.collapsingtoolbar.R.id.toolbar_buttons_container));

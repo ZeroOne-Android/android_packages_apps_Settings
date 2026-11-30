@@ -4,52 +4,60 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <!--
-  Homepage category header as a solid chip: an accent disc with the category icon
-  (android:icon of the PreferenceCategory) and the title on a primary container pill.
-  Preference binds @android:id/icon and hides @android:id/icon_frame without an icon.
+  Outer FrameLayout absorbs RoundCornerPreferenceAdapter's setBackgroundResource(0)
+  so the inner tonal pill always retains its ZeroOne background and subtle border.
 -->
-<LinearLayout
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="?android:attr/listPreferredItemPaddingStart"
-    android:layout_marginTop="20dp"
-    android:layout_marginBottom="10dp"
-    android:background="@drawable/zeroone_category_chip_background"
-    android:gravity="center_vertical"
-    android:minHeight="36dp"
-    android:orientation="horizontal"
-    android:paddingStart="6dp"
-    android:paddingEnd="16dp"
-    android:paddingVertical="6dp">
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
+    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
+    android:paddingTop="18dp"
+    android:paddingBottom="8dp">
 
-    <FrameLayout
-        android:id="@android:id/icon_frame"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
-        android:layout_marginEnd="8dp"
-        android:background="@drawable/zeroone_category_chip_badge">
-
-        <ImageView
-            android:id="@android:id/icon"
-            android:layout_width="15dp"
-            android:layout_height="15dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:scaleType="fitCenter"
-            android:tint="@color/settingslib_materialColorOnPrimary" />
-    </FrameLayout>
-
-    <TextView
-        android:id="@android:id/title"
+    <LinearLayout
+        android:id="@+id/zeroone_chip_pill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:accessibilityHeading="true"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
-        android:letterSpacing="0.02"
-        android:singleLine="true"
-        android:textColor="@color/settingslib_materialColorOnPrimaryContainer"
-        android:textSize="14sp" />
+        android:background="@drawable/zeroone_category_chip_background"
+        android:gravity="center_vertical"
+        android:minHeight="34dp"
+        android:orientation="horizontal"
+        android:paddingStart="5dp"
+        android:paddingEnd="14dp"
+        android:paddingVertical="5dp">
 
-</LinearLayout>
+        <FrameLayout
+            android:id="@android:id/icon_frame"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/zeroone_category_chip_badge">
+
+            <ImageView
+                android:id="@android:id/icon"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:tint="@color/settingslib_materialColorOnPrimary" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@android:id/title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.02"
+            android:singleLine="true"
+            android:textColor="@color/settingslib_materialColorOnSurface"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+</FrameLayout>

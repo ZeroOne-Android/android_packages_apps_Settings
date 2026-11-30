@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 ZeroOne OS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <item type="id" name="zeroone_tag_orig_title_state" />
+    <item type="id" name="zeroone_tag_orig_icon_state" />
+    <item type="id" name="zeroone_tag_nav_styled" />
+</resources>
